@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 부부 공동 가계부</title>
+  <style>
+    :root { --primary: #2563eb; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --sub: #6b7280; --danger: #dc2626; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); padding: 16px; padding-bottom: 60px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    h1 { font-size: 20px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; background: #e5e7eb; color: var(--text); }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #fff; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab { flex: 1; padding: 10px; text-align: center; background: #e5e7eb; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .stat-total { font-size: 24px; font-weight: 700; color: var(--primary); margin: 4px 0 12px; }
+    .bar-wrap { margin-bottom: 10px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-bg { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 4px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .item:last-child { border-bottom: none; }
+    .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #eff6ff; color: var(--primary); font-weight: 600; }
+    .del-btn { background: none; border: none; color: var(--sub); font-size: 12px; cursor: pointer; padding: 4px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- 로그인 화면 -->
+  <div id="loginView" class="card" style="text-align:center; margin-top: 80px; padding: 32px 20px;">
+    <h2>우리 부부 공동 가계부</h2>
+    <p style="color:var(--sub); font-size:14px; margin-bottom:24px;">허용된 부부 구글 계정으로 로그인하세요.</p>
+    <button id="loginBtn" class="btn">Google 계정으로 로그인</button>
+  </div>
+
+  <!-- 메인 가계부 화면 -->
+  <div id="mainView" class="hidden">
+    <h1>
+      <span>우리 부부 가계부</span>
+      <button id="logoutBtn" class="btn btn-sm">로그아웃</button>
+    </h1>
+
+    <!-- 월 선택 -->
+    <div class="card" style="padding:10px 16px;">
+      <div class="row" style="margin:0; align-items:center;">
+        <span style="font-size:14px; font-weight:600; white-space:nowrap;">조회 월:</span>
+        <input type="month" id="monthPicker" />
+      </div>
+    </div>
+
+    <!-- 탭 메뉴 -->
+    <div class="tabs">
+      <div class="tab active" data-tab="input">내역 입력 · 목록</div>
+      <div class="tab" data-tab="stats">월별 통계</div>
+    </div>
+
+    <!-- 탭 1: 입력 및 내역 목록 -->
+    <div id="tab-input">
+      <div class="card">
+        <div class="row">
+          <input type="date" id="dateInput" />
+          <select id="whoInput">
+            <option value="남편">남편</option>
+            <option value="와이프">와이프</option>
+          </select>
+        </div>
+        <div class="row">
+          <select id="categoryInput">
+            <option value="식비">식비</option>
+            <option value="생활·마트">생활·마트</option>
+            <option value="반려동물">반려동물</option>
+            <option value="주거·관리비">주거·관리비</option>
+            <option value="교통·차량">교통·차량</option>
+            <option value="의료·건강">의료·건강</option>
+            <option value="기타">기타</option>
+          </select>
+          <input type="number" id="amountInput" placeholder="금액 (원)" inputmode="numeric" />
+        </div>
+        <div class="row">
+          <input type="text" id="memoInput" placeholder="내용 메모 (예: 장보기, 병원 등)" />
+        </div>
+        <button id="saveBtn" class="btn">지출 저장하기</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600; font-size:15px; margin-bottom:8px;">이번 달 지출 내역</div>
+        <div id="listContainer" style="font-size:14px; color:var(--sub);">불러오는 중...</div>
+      </div>
+    </div>
+
+    <!-- 탭 2: 월별 통계 -->
+    <div id="tab-stats" class="hidden">
+      <div class="card">
+        <div style="font-size:13px; color:var(--sub);">선택한 월 총 지출</div>
+        <div id="totalAmountText" class="stat-total">0원</div>
+        <div id="whoSummary" style="font-size:13px; color:var(--text); padding-top:8px; border-top:1px solid #f3f4f6;"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600; font-size:15px; margin-bottom:12px;">카테고리별 지출 통계</div>
+        <div id="categoryStats"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, deleteDoc, doc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ★ 아래 firebaseConfig 내용을 본인의 파이어베이스 프로젝트 설정값으로 교체하세요 ★
+  const firebaseConfig = {
+    apiKey: "AIzaSyAzVKw57sbjzgPBD6pehWiC2XBt5OWwacU",
+authDomain: "family-budget-82935.firebaseapp.com",
+projectId: "family-budget-82935",
+storageBucket: "family-budget-82935.firebasestorage.app",
+messagingSenderId: "639103787044",
+appId: "1:639103787044:web:549c81df9cef6cfc4178b1"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  const loginView = document.getElementById("loginView");
+  const mainView = document.getElementById("mainView");
+  const monthPicker = document.getElementById("monthPicker");
+  const dateInput = document.getElementById("dateInput");
+
+  // 오늘 날짜 및 현재 월 기본값 세팅
+  const today = new Date().toISOString().slice(0, 10);
+  dateInput.value = today;
+  monthPicker.value = today.slice(0, 7);
+
+  let unsubscribe = null;
+
+  document.getElementById("loginBtn").onclick = () => signInWithPopup(auth, provider).catch(e => alert("로그인 오류: " + e.message));
+  document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+  // 탭 전환
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById("tab-input").classList.toggle("hidden", tab.dataset.tab !== "input");
+      document.getElementById("tab-stats").classList.toggle("hidden", tab.dataset.tab !== "stats");
+    };
+  });
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      loginView.classList.add("hidden");
+      mainView.classList.remove("hidden");
+      loadMonthData();
+    } else {
+      loginView.classList.remove("hidden");
+      mainView.classList.add("hidden");
+      if (unsubscribe) unsubscribe();
+    }
+  });
+
+  monthPicker.onchange = loadMonthData;
+
+  function loadMonthData() {
+    if (unsubscribe) unsubscribe();
+    const ym = monthPicker.value; // 예: "2026-12"
+    const q = query(
+      collection(db, "transactions"),
+      where("month", "==", ym),
+      orderBy("date", "desc")
+    );
+
+    unsubscribe = onSnapshot(q, (snapshot) => {
+      const items = [];
+      snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+      renderList(items);
+      renderStats(items);
+    }, (err) => {
+      document.getElementById("listContainer").innerHTML = `<span style="color:var(--danger);">권한 오류 또는 인덱스 필요: ${err.message}</span>`;
+    });
+  }
+
+  // 저장
+  document.getElementById("saveBtn").onclick = async () => {
+    const date = dateInput.value;
+    const who = document.getElementById("whoInput").value;
+    const category = document.getElementById("categoryInput").value;
+    const amount = Number(document.getElementById("amountInput").value);
+    const memo = document.getElementById("memoInput").value.trim();
+
+    if (!date || !amount || amount <= 0) return alert("날짜와 올바른 금액을 입력해 주세요.");
+
+    await addDoc(collection(db, "transactions"), {
+      date,
+      month: date.slice(0, 7),
+      who,
+      category,
+      amount,
+      memo,
+      createdAt: serverTimestamp()
+    });
+
+    document.getElementById("amountInput").value = "";
+    document.getElementById("memoInput").value = "";
+  };
+
+  function renderList(items) {
+    const el = document.getElementById("listContainer");
+    if (!items.length) {
+      el.innerHTML = "등록된 지출 내역이 없습니다.";
+      return;
+    }
+    el.innerHTML = items.map(item => `
+      <div class="item">
+        <div>
+          <div><span class="badge">${item.who}</span> <strong>${item.category}</strong> · ${item.date.slice(5)}</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:2px;">${item.memo || "-"}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;">${item.amount.toLocaleString()}원</div>
+          <button class="del-btn" data-id="${item.id}">삭제</button>
+        </div>
+      </div>
+    `).join("");
+
+    el.querySelectorAll(".del-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (confirm("이 내역을 삭제할까요?")) deleteDoc(doc(db, "transactions", btn.dataset.id));
+      };
+    });
+  }
+
+  function renderStats(items) {
+    const total = items.reduce((sum, i) => sum + i.amount, 0);
+    document.getElementById("totalAmountText").textContent = `${total.toLocaleString()}원`;
+
+    const byWho = { 남편: 0, 와이프: 0 };
+    const byCat = {};
+    items.forEach(i => {
+      byWho[i.who] = (byWho[i.who] || 0) + i.amount;
+      byCat[i.category] = (byCat[i.category] || 0) + i.amount;
+    });
+
+    document.getElementById("whoSummary").innerHTML =
+      `남편: <strong>${(byWho["남편"] || 0).toLocaleString()}원</strong> &nbsp;|&nbsp; 와이프: <strong>${(byWho["와이프"] || 0).toLocaleString()}원</strong>`;
+
+    const catEl = document.getElementById("categoryStats");
+    if (!total) {
+      catEl.innerHTML = `<div style="font-size:13px; color:var(--sub);">통계 데이터가 없습니다.</div>`;
+      return;
+    }
+
+    const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    catEl.innerHTML = sorted.map(([cat, amt]) => {
+      const pct = Math.round((amt / total) * 100);
+      return `
+        <div class="bar-wrap">
+          <div class="bar-label"><span>${cat}</span><span>${amt.toLocaleString()}원 (${pct}%)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+  }
+</script>
+</body>
+</html>
